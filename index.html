@@ -251,14 +251,18 @@ const bodyMap=(P,S)=>`<svg class="map" viewBox="-4 -2 228 222" role="img" aria-l
 
 // ---- views ----
 let view='home';
-function nextType(){const d=new Date().getDay();if(d===0)return'A';if(d===4)return'B';const l=db.sessions[db.sessions.length-1];return l&&l.type==='A'?'B':'A'}
+const daysAgo=ds=>{const [y,m,d]=String(ds).split('-').map(Number);const t=new Date();t.setHours(0,0,0,0);return Math.round((t-new Date(y,m-1,d))/864e5)};
+const lastSess=()=>db.sessions.reduce((a,s)=>!a||s.date>a.date||(s.date===a.date&&s.id>a.id)?s:a,null);
+// Sunday = A and Thursday = B, unless that session was already done in the last 3 days; otherwise alternate.
+function nextType(){const d=new Date().getDay(),l=lastSess(),alt=l&&l.type==='A'?'B':'A',plan=d===0?'A':d===4?'B':null;
+ if(plan&&!db.sessions.some(s=>s.type===plan&&daysAgo(s.date)<=3))return plan;return alt}
 function home(){
  const D=db.draft,t=D?D.type:nextType(),P=PLAN[t];
  const lastOf=x=>{for(let i=db.sessions.length-1;i>=0;i--)if(db.sessions[i].type===x)return db.sessions[i].date;return null};
  const wk=new Date();wk.setDate(wk.getDate()-6);const thisWeek=db.sessions.filter(s=>s.date>=ymd(wk)).length;
  const h=new Date().getHours(),greet=h<12?'Good morning':h<18?'Good afternoon':'Good evening';
  return `<h1 class="ttl">${greet}</h1>
- <section class="hero"><span class="lab">${D?'Workout in progress':'Next up'}</span><h2>${P.t}</h2><span>${P.sub}</span>
+ <section class="hero"><span class="lab">${D?'Workout in progress':(lastSess()&&lastSess().date===today()?'Done today \u2713 \u00b7 next time':'Next up')}</span><h2>${P.t}</h2><span>${P.sub}</span>
   <button class="btn" data-go="${t}">${D?'Resume workout':'Start workout'}</button></section>
  <div class="row2">${['A','B'].map(x=>`<div class="card"><h3>${PLAN[x].t}</h3><div class="small muted">${PLAN[x].day}<br>Last: ${lastOf(x)?fmtDate(lastOf(x)):'not yet'}</div><button class="btn ghost" data-go="${x}">Start</button></div>`).join('')}</div>
  <div class="card"><div class="stats"><div><b>${db.sessions.length}</b><span class="small muted">workouts logged</span></div><div><b>${thisWeek}</b><span class="small muted">in the last 7 days</span></div></div>
@@ -377,7 +381,7 @@ app.addEventListener('click',async e=>{
   const seen=new Set(),clean=o.sessions.map(cleanSess).filter(s=>s&&!seen.has(s.id)&&seen.add(s.id));
   if(await ask('Replace your history with '+clean.length+' workouts from the backup?','Restore')){
    for(const s of db.sessions)if(!seen.has(s.id)){db.tomb.push(s.id);put(s.id,null)}
-   db.sessions=clean;for(const s of clean)put(s.id,s);save();view='history';render()}}
+   db.sessions=clean.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.id<b.id?-1:1);for(const s of clean)put(s.id,s);save();view='history';render()}}
 });
 // photos are built into the page (in #photos) and only decoded when a card's "How it looks" is opened
 let PH=null;
