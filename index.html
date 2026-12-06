@@ -13,9 +13,8 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
 <title>Lift Log</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:Manrope;font-style:normal;font-weight:200 800;font-display:swap;src:url(fonts/manrope.woff2) format('woff2')}
 /* VOICE: calm and encouraging, like a good training partner.
    IDEA: a clean training notebook on your phone, quiet surfaces, one fresh accent.
    PICTURE: your own set rows, big and thumb-sized; an anatomical muscle map per exercise.
@@ -388,6 +387,8 @@ app.addEventListener('toggle',e=>{if(e.target.tagName==='DETAILS'&&e.target.open
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&db.draft&&view==='workout')wake()});
 render();
 initCloud();
+// offline support: saves the app's files on the phone (see sw.js)
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
 </body>
